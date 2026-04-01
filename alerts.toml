@@ -1,0 +1,87 @@
+# stock-alerts configuration
+# Run `stock-alerts test-config` to validate this file.
+
+poll_interval_secs = 30        # how often to fetch quotes (seconds)
+log_file = "data/alerts.log"   # append-only alert log; remove to disable
+
+# ─── Alert 1: BMNR + ETHU correlated morning spike ───────────────────────────
+# Fires when BMNR is up >10% from its opening price AND
+# ETHU (ETH proxy ETF) is also up >2% — both within the first hour.
+[[alerts]]
+name = "BMNR-ETHU-correlated-morning-spike"
+enabled = true
+symbols = ["BMNR", "ETHU"]
+combinator = "and"           # ALL conditions must be true simultaneously
+cooldown_minutes = 120       # don't re-fire for 2 hours
+
+  [[alerts.conditions]]
+  type = "percent_change_from_open"
+  symbol = "BMNR"
+  threshold = 10.0            # percent
+  direction = "above"         # "above" or "below"
+  [alerts.conditions.time_window]
+  start = "09:30"             # ET (America/New_York)
+  end = "10:30"               # first hour only
+
+  [[alerts.conditions]]
+  type = "percent_change_from_open"
+  symbol = "ETHU"             # ProShares Ultra Ether ETF — trades like ETH
+  threshold = 2.0
+  direction = "above"
+  [alerts.conditions.time_window]
+  start = "09:30"
+  end = "10:30"
+
+  [alerts.notify]
+  terminal = true
+  telegram = true
+  log = true
+  message = "🚨 BMNR +{change_pct:.1}% from open (${price:.4}). ETHU confirming ETH move."
+
+# ─── Alert 2: BMNR unusual volume OR fast intraday move ──────────────────────
+# Fires if volume is 3x recent average OR price moves 5% within 15 minutes.
+[[alerts]]
+name = "BMNR-unusual-activity"
+enabled = true
+symbols = ["BMNR"]
+combinator = "or"            # EITHER condition fires the alert
+cooldown_minutes = 30
+
+  [[alerts.conditions]]
+  type = "volume_spike"
+  symbol = "BMNR"
+  multiplier = 3.0            # 3× the rolling average volume
+  period_samples = 10         # average over last 10 poll samples (~5 min at 30s)
+
+  [[alerts.conditions]]
+  type = "percent_change_rolling"
+  symbol = "BMNR"
+  threshold = 5.0
+  direction = "above"
+  period_minutes = 15
+
+  [alerts.notify]
+  terminal = true
+  telegram = true
+  log = true
+  message = "⚡ BMNR unusual activity: {change_pct:.1}% rolling / {volume_ratio:.1}x volume"
+
+# ─── Alert 3: Simple price level ─────────────────────────────────────────────
+# Example: notify when BMNR breaks above a key resistance level.
+[[alerts]]
+name = "BMNR-above-5"
+enabled = false               # disabled by default — set enabled = true to activate
+symbols = ["BMNR"]
+combinator = "and"
+cooldown_minutes = 480        # 8 hours
+
+  [[alerts.conditions]]
+  type = "price_above"
+  symbol = "BMNR"
+  price = 5.00
+
+  [alerts.notify]
+  terminal = true
+  telegram = false
+  log = true
+  message = "BMNR broke above $5.00 — currently ${price:.4}"

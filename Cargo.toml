@@ -1,0 +1,33 @@
+[package]
+name = "stock-alerts"
+version = "0.1.0"
+edition = "2021"
+description = "Multi-condition stock alert engine using E*TRADE Market API"
+
+[[bin]]
+name = "stock-alerts"
+path = "src/main.rs"
+
+[dependencies]
+tokio              = { version = "1.43",  features = ["full"] }
+reqwest            = { version = "0.12",  features = ["json", "rustls-tls"], default-features = false }
+hmac               = "0.12"
+sha1               = "0.10"
+base64             = "0.22"
+rand               = "0.8"
+serde              = { version = "1.0", features = ["derive"] }
+serde_json         = "1.0"
+toml               = "0.8"
+clap               = { version = "4.5", features = ["derive", "env"] }
+chrono             = { version = "0.4", features = ["serde"] }
+chrono-tz          = "0.10"
+percent-encoding   = "2.3"
+thiserror          = "2.0"
+anyhow             = "1.0"
+colored            = "2.2"
+tracing            = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+dotenvy            = "0.15"
+
+[dev-dependencies]
+tokio-test = "0.4"
